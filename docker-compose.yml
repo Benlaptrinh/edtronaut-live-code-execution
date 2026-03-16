@@ -1,0 +1,51 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: .
+    depends_on:
+      - redis
+    environment:
+      APP_NAME: "Edtronaut Live Code Execution API"
+      ENV: "docker"
+      DATABASE_URL: "sqlite:////app/data/app.db"
+      REDIS_URL: "redis://redis:6379/0"
+      QUEUE_NAME: "code-execution"
+      RQ_ASYNC: "true"
+      DEFAULT_LANGUAGE: "python"
+      SUPPORTED_LANGUAGES: '["python"]'
+      EXECUTION_TIMEOUT_SECONDS: "3"
+      EXECUTION_MEMORY_MB: "128"
+      RUN_RATE_LIMIT_PER_MINUTE: "10"
+      JOB_MAX_RETRIES: "2"
+    ports:
+      - "8000:8000"
+    volumes:
+      - app-data:/app/data
+
+  worker:
+    build: .
+    command: ["python", "worker.py"]
+    depends_on:
+      - redis
+    environment:
+      APP_NAME: "Edtronaut Live Code Execution API"
+      ENV: "docker"
+      DATABASE_URL: "sqlite:////app/data/app.db"
+      REDIS_URL: "redis://redis:6379/0"
+      QUEUE_NAME: "code-execution"
+      RQ_ASYNC: "true"
+      DEFAULT_LANGUAGE: "python"
+      SUPPORTED_LANGUAGES: '["python"]'
+      EXECUTION_TIMEOUT_SECONDS: "3"
+      EXECUTION_MEMORY_MB: "128"
+      RUN_RATE_LIMIT_PER_MINUTE: "10"
+      JOB_MAX_RETRIES: "2"
+    volumes:
+      - app-data:/app/data
+
+volumes:
+  app-data:
